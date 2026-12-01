@@ -1,14 +1,8 @@
-import {
-  Image,
-  Input,
-  Modal as SemiUIModal,
-  Spin,
-  Toast,
-} from "@douyinfe/semi-ui";
+import { Image, Input, Modal as SemiUIModal, Spin } from "@douyinfe/semi-ui";
 import { saveAs } from "file-saver";
 import { Parser } from "node-sql-parser";
 import { Parser as OracleParser } from "oracle-sql-parser";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { DB, MODAL, STATUS } from "../../../data/constants";
 import { databases } from "../../../data/databases";
@@ -53,7 +47,6 @@ export default function Modal({
   setModal,
   title,
   setTitle,
-  onSaveAs,
   exportData,
   setExportData,
   importDb,
@@ -85,12 +78,7 @@ export default function Modal({
   const [selectedTemplateId, setSelectedTemplateId] = useState(-1);
   const [selectedDiagramId, setSelectedDiagramId] = useState(0);
   const [saveAsTitle, setSaveAsTitle] = useState(title);
-  const [savingCopy, setSavingCopy] = useState(false);
   const navigate = useNavigateWithParams();
-
-  useEffect(() => {
-    if (modal === MODAL.SAVEAS) setSaveAsTitle(title);
-  }, [modal, title]);
 
   const overwriteDiagram = () => {
     setTables(importData.tables);
@@ -215,16 +203,8 @@ export default function Modal({
         setModal(MODAL.NONE);
         return;
       case MODAL.SAVEAS:
-        if (savingCopy) return;
-        setSavingCopy(true);
-        try {
-          await onSaveAs(saveAsTitle);
-          setModal(MODAL.NONE);
-        } catch {
-          Toast.error(t("oops_smth_went_wrong"));
-        } finally {
-          setSavingCopy(false);
-        }
+        setTitle(saveAsTitle);
+        setModal(MODAL.NONE);
         return;
       case MODAL.NEW:
         window.open("/editor/templates/" + selectedTemplateId, "_blank");
@@ -369,20 +349,16 @@ export default function Modal({
         });
       }}
       onCancel={() => {
-        if (savingCopy) return;
         if (modal === MODAL.RENAME) setUncontrolledTitle(title);
         if (modal === MODAL.LANGUAGE) setUncontrolledLanguage(i18n.language);
         if (modal === MODAL.TABLE_WIDTH) setTempTableWidth(settings.tableWidth);
         setModal(MODAL.NONE);
       }}
       centered
-      closeOnEsc={!savingCopy}
-      confirmLoading={savingCopy}
-      cancelButtonProps={{ disabled: savingCopy }}
+      closeOnEsc={true}
       okText={getOkText(modal)}
       okButtonProps={{
         disabled:
-          savingCopy ||
           (error && error?.type === STATUS.ERROR) ||
           (modal === MODAL.IMPORT &&
             (error.type === STATUS.ERROR || !importData)) ||
